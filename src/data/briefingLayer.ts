@@ -35,6 +35,17 @@ export interface RiskItem {
   title: string;
   detail: string;
 }
+export interface TaskLine {
+  id: string;
+  title: string;
+  note: string;
+  state: string;
+}
+export interface EventLine {
+  id: string;
+  label: string;
+  when: string;
+}
 export interface WorkerLine {
   initial: string;
   name: string;
@@ -55,6 +66,8 @@ export interface BriefingModel {
   doingNow: { text: string; eta: string };
   progress: { label: string; percent: number; remaining: string };
   workers: WorkerLine[];
+  tasks: TaskLine[];
+  events: EventLine[];
 }
 
 async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
@@ -67,11 +80,21 @@ async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
 
 export async function buildBriefing(service: AromaDataService): Promise<BriefingModel> {
   // ---- live, factual data from the Hub API ----
-  const [approvals, workersRaw, progress] = await Promise.all([
+  const [approvals, workersRaw, progress, tasksRaw, eventsRaw] = await Promise.all([
     safe(service.getApprovals(), []),
     safe(service.getWorkers(), []),
     safe(service.getPhaseProgress(), { percent: 0, steps: [] }),
+    safe(service.getTasks(), []),
+    safe(service.getEvents(), []),
   ]);
+
+  // Real, captured data from the Aroma Brain (M2)
+  const stateLabel = (st: string) =>
+    st === "done" ? "完成" : st === "in_progress" ? "進行中" : st === "waiting_approval" ? "待批准" : st === "blocked" ? "卡住" : "待辦";
+  const evLabel = (t: string) =>
+    t === "decision.created" ? "記錄了一個決定" : t === "task.created" ? "新增了一個任務" : t;
+  const tasks = tasksRaw.map((t) => ({ id: t.id, title: t.title, note: t.note, state: stateLabel(t.state) }));
+  const events = eventsRaw.map((e) => ({ id: e.id, label: evLabel(e.text), when: e.when }));
 
   // Decisions: prefer live approvals from the hub; if the hub has none yet, fall back
   // to the real, known Phase-0 decisions so the briefing is never hollow.
@@ -185,5 +208,7 @@ export async function buildBriefing(service: AromaDataService): Promise<Briefing
     doingNow: { text: "實作 Aroma Core Slice 1", eta: "預計約 40 分鐘" },
     progress: { label: "Aroma Core", percent, remaining: "預計約剩 7 天" },
     workers,
+    tasks,
+    events,
   };
 }
