@@ -1,0 +1,9 @@
+# Aroma Home — local-first on Aroma Brain v1.
+# Bound to localhost only: no inbound connections from outside the machine.
+services:
+  aroma-home:
+    build: .
+    container_name: aroma-home
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
