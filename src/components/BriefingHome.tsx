@@ -3,6 +3,7 @@ import { HubApiService } from "../data/apiService";
 import { buildBriefing } from "../data/briefingLayer";
 import type { BriefingModel } from "../data/briefingLayer";
 import { Conversation } from "./Conversation";
+import { DispatchedWork } from "./DispatchedWork";
 
 const aroma = new HubApiService();
 const WD = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
@@ -127,6 +128,9 @@ export function BriefingHome() {
           </div>
         )}
       </div>
+
+      {/* B2-8 — dispatched work + results (read-only) */}
+      <DispatchedWork />
 
       {/* M2 — recent events (最近事件) */}
       {model.events.length > 0 && (
