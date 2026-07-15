@@ -1,11 +1,23 @@
 // M1 (conversation redesign) — "Talk to Aroma" client.
 // The backend distills a message into a natural reply + structured outputs.
 
+import { XIANGXIANG_DEMO } from "./flags";
+
 export interface IntakeDecision { id: string; statement: string; rationale: string }
 export interface IntakeTask { id: string; title: string; note: string }
 export interface IntakeRisk { title: string; detail: string }
 
 export interface HistoryTurn { role: "louie" | "aroma"; text: string }
+
+// B2-2 Conversation Demo transport types — MUST match the backend Slice 2 output
+// verbatim (see aroma-m1-backend src/intake/demoOutcome.js / intakeService.js /
+// contextCard.js). The UI translates these into human-readable badges, but the
+// wire shape is byte-for-byte the backend's.
+export type DemoOutcome = "speech" | "context" | "clarification" | "execution_proposal";
+export interface DemoProposal { id: string; status: string; linkState: string } // official-record fields the UI consumes
+export interface PromoteError { code: string; message?: string }
+export interface ContextCardWarning { field: string; code: string }
+export interface ContextCard { project?: string; branch?: string; commit?: string; status?: string; note?: string }
 
 export interface IntakeResult {
   reply: string;          // 香香 natural conversational reply (Chinese)
@@ -18,6 +30,12 @@ export interface IntakeResult {
   blocked: boolean;
   blockedReason?: string;
   source: "aroma" | "local-preview";
+  // B2-2 demo — present ONLY when VITE_XIANGXIANG_DEMO=on AND the backend demo is on.
+  demoOutcome?: DemoOutcome;
+  proposals?: DemoProposal[];
+  promoteErrors?: PromoteError[];
+  contextCardWarnings?: ContextCardWarning[];
+  clarificationReason?: string;
 }
 
 const RED_LINE = [
@@ -26,12 +44,13 @@ const RED_LINE = [
 ];
 const looksRedLine = (m: string) => { const l = m.toLowerCase(); return RED_LINE.some((k) => l.includes(k)); };
 
-async function realIntake(message: string, history: HistoryTurn[]): Promise<IntakeResult | null> {
+async function realIntake(message: string, history: HistoryTurn[], contextCard?: ContextCard): Promise<IntakeResult | null> {
   try {
     const res = await fetch("/api/v1/intake", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ message, history }),
+      // OFF: body is EXACTLY { message, history } — no contextCard key at all.
+      body: JSON.stringify(XIANGXIANG_DEMO ? { message, history, contextCard } : { message, history }),
     });
     if (!res.ok) return null;
     const d = await res.json();
@@ -46,6 +65,14 @@ async function realIntake(message: string, history: HistoryTurn[]): Promise<Inta
       blocked: !!d.blocked,
       blockedReason: d.blocked_reason,
       source: "aroma",
+      // OFF: demo fields are neither read nor attached — response handling unchanged.
+      ...(XIANGXIANG_DEMO ? {
+        demoOutcome: d.demoOutcome,
+        proposals: Array.isArray(d.proposals) ? d.proposals : [],
+        promoteErrors: Array.isArray(d.promoteErrors) ? d.promoteErrors : [],
+        contextCardWarnings: Array.isArray(d.contextCardWarnings) ? d.contextCardWarnings : [],
+        clarificationReason: d.clarificationReason,
+      } : {}),
     };
   } catch {
     return null;
@@ -77,7 +104,7 @@ function mockIntake(message: string): IntakeResult {
   };
 }
 
-export async function submitIntake(message: string, history: HistoryTurn[] = []): Promise<IntakeResult> {
-  const real = await realIntake(message, history);
+export async function submitIntake(message: string, history: HistoryTurn[] = [], contextCard?: ContextCard): Promise<IntakeResult> {
+  const real = await realIntake(message, history, contextCard);
   return real ?? mockIntake(message);
 }

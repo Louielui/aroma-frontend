@@ -305,6 +305,13 @@ h2.sub{font-family:var(--serif);font-size:16px;font-weight:600;margin:0 2px 12px
 .a-text{font-size:15px}
 .a-text.blocked{color:var(--stop)}
 .a-note{font-family:var(--mono);font-size:11px;color:var(--faint);margin-top:10px}
+/* B2-2 Conversation Demo — additive, calm (existing tokens, no bright fills) */
+.demo-badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.5px;padding:3px 8px;border-radius:6px;color:var(--brand);background:var(--brand-soft);margin-bottom:8px}
+.proposal-card{margin-top:12px;border:1px solid var(--line-2);border-radius:12px;padding:12px 14px;background:var(--bg-3)}
+.pc-id{font-family:var(--mono);font-size:12px;color:var(--text)}
+.pc-meta{font-size:12px;color:var(--dim);margin-top:4px}
+.pc-note{font-size:11px;color:var(--faint);margin-top:8px}
+.demo-warn{font-family:var(--mono);font-size:11px;color:var(--warn);margin-top:8px}
 
 .think{margin-top:10px}
 .think-toggle{background:none;border:none;color:var(--dim);font-family:var(--mono);font-size:12px;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:6px}
